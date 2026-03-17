@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FeedbackIQ — Hostel & Canteen NLP System</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a26;
+    --border: rgba(255,255,255,0.08);
+    --border-bright: rgba(255,255,255,0.15);
+    --text: #e8e8f0;
+    --muted: #7878a0;
+    --accent: #6c63ff;
+    --accent2: #a78bfa;
+    --green: #22c55e;
+    --red: #ef4444;
+    --amber: #f59e0b;
+    --blue: #3b82f6;
+    --critical: #ff3b3b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, #6c63ff, #a78bfa);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .logo-text { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+  .logo-sub { font-size: 11px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; }
+  .header-tabs { display: flex; gap: 4px; }
+  .htab {
+    padding: 7px 16px; border-radius: 8px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); cursor: pointer;
+    font-family: inherit; font-size: 13px; font-weight: 500;
+    transition: all 0.2s;
+  }
+  .htab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .htab:hover:not(.active) { border-color: var(--border-bright); color: var(--text); }
+
+  /* ── LAYOUT ── */
+  .main { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-bottom: 24px; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .card-title {
+    font-size: 12px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.8px; color: var(--muted); margin-bottom: 16px;
+  }
+
+  /* ── METRIC CARDS ── */
+  .metric-val { font-size: 28px; font-weight: 700; line-height: 1; }
+  .metric-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .metric-delta { font-size: 11px; margin-top: 6px; font-family: 'IBM Plex Mono', monospace; }
+
+  /* ── FORM ── */
+  .form-group { margin-bottom: 16px; }
+  label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; display: block; margin-bottom: 6px; }
+  input, select, textarea {
+    width: 100%; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 10px;
+    color: var(--text); font-family: inherit; font-size: 14px;
+    padding: 10px 14px; outline: none; transition: border 0.2s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 100px; line-height: 1.6; }
+  select option { background: var(--surface); }
+
+  .btn {
+    width: 100%; padding: 13px; border-radius: 10px;
+    border: none; cursor: pointer; font-family: inherit;
+    font-size: 14px; font-weight: 600; transition: all 0.2s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #5b52e8; transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* ── NLP RESULT BOX ── */
+  .nlp-box {
+    border-radius: 12px; padding: 16px 20px;
+    border: 1.5px solid; margin-top: 16px;
+    animation: fadeIn 0.4s ease;
+  }
+  .nlp-box.positive { border-color: var(--green); background: rgba(34,197,94,0.07); }
+  .nlp-box.negative { border-color: var(--red); background: rgba(239,68,68,0.07); }
+  .nlp-box.neutral  { border-color: var(--amber); background: rgba(245,158,11,0.07); }
+  .nlp-box.critical { border-color: var(--critical); background: rgba(255,59,59,0.12); animation: pulse-border 1s ease infinite; }
+
+  @keyframes pulse-border {
+    0%,100% { border-color: var(--critical); box-shadow: 0 0 0 0 rgba(255,59,59,0.3); }
+    50% { border-color: #ff6b6b; box-shadow: 0 0 0 6px rgba(255,59,59,0); }
+  }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: none; } }
+
+  .nlp-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .sentiment-badge {
+    padding: 4px 10px; border-radius: 6px; font-size: 11px;
+    font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .badge-positive { background: rgba(34,197,94,0.15); color: var(--green); }
+  .badge-negative { background: rgba(239,68,68,0.15); color: var(--red); }
+  .badge-neutral  { background: rgba(245,158,11,0.15); color: var(--amber); }
+  .badge-critical { background: rgba(255,59,59,0.2); color: var(--critical); }
+
+  .nlp-score-bar { margin: 10px 0; }
+  .bar-track { background: rgba(255,255,255,0.06); border-radius: 4px; height: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+
+  .keywords { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .kw-chip {
+    padding: 3px 10px; border-radius: 20px; font-size: 11px;
+    font-family: 'IBM Plex Mono', monospace;
+    background: rgba(255,255,255,0.06); color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .kw-chip.negative { background: rgba(239,68,68,0.1); color: #ff8080; border-color: rgba(239,68,68,0.2); }
+  .kw-chip.positive { background: rgba(34,197,94,0.1); color: #86efac; border-color: rgba(34,197,94,0.2); }
+
+  /* ── ALERT BOX ── */
+  .alert-raised {
+    margin-top: 14px; padding: 14px 16px;
+    background: rgba(255,59,59,0.1);
+    border: 1px solid rgba(255,59,59,0.3);
+    border-radius: 10px;
+    font-size: 13px; line-height: 1.6;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .alert-icon { font-size: 18px; flex-shrink: 0; }
+  .alert-text b { color: var(--critical); }
+
+  /* ── COMPLAINT LIST ── */
+  .complaint-item {
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 10px;
+    background: var(--surface);
+    transition: border 0.2s;
+  }
+  .complaint-item:hover { border-color: var(--border-bright); }
+  .complaint-item.critical-item { border-color: rgba(255,59,59,0.35); }
+  .complaint-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .complaint-subject { font-size: 14px; font-weight: 600; line-height: 1.3; }
+  .complaint-meta { font-size: 11px; color: var(--muted); margin-top: 4px; font-family: 'IBM Plex Mono', monospace; }
+  .complaint-comment { font-size: 13px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+
+  .status-badge {
+    padding: 3px 10px; border-radius: 20px; font-size: 10px;
+    font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .status-pending  { background: rgba(245,158,11,0.15); color: var(--amber); }
+  .status-ongoing  { background: rgba(59,130,246,0.15); color: var(--blue); }
+  .status-completed{ background: rgba(34,197,94,0.15);  color: var(--green); }
+  .status-escalated{ background: rgba(255,59,59,0.18);  color: var(--critical); }
+
+  .priority-dot {
+    display: inline-block; width: 7px; height: 7px;
+    border-radius: 50%; margin-right: 5px;
+  }
+  .p-critical { background: var(--critical); box-shadow: 0 0 6px var(--critical); }
+  .p-high    { background: var(--amber); }
+  .p-medium  { background: var(--blue); }
+  .p-low     { background: var(--green); }
+
+  /* ── ADMIN VIEW ── */
+  .admin-complaint {
+    padding: 16px; border: 1px solid var(--border); border-radius: 12px;
+    background: var(--surface); margin-bottom: 12px; transition: border 0.2s;
+  }
+  .admin-complaint.critical-item { border-color: rgba(255,59,59,0.4); }
+  .admin-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .admin-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .action-btn {
+    padding: 6px 14px; border-radius: 7px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); background: transparent;
+    color: var(--muted); cursor: pointer; font-family: inherit; transition: all 0.2s;
+  }
+  .action-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .action-btn.resolve { border-color: rgba(34,197,94,0.3); color: var(--green); }
+  .action-btn.resolve:hover { background: rgba(34,197,94,0.1); }
+
+  /* ── SENTIMENT METER ── */
+  .meter-wrap { display: flex; align-items: center; gap: 10px; margin: 12px 0; }
+  .meter-track {
+    flex: 1; height: 8px; background: rgba(255,255,255,0.05);
+    border-radius: 4px; overflow: hidden; position: relative;
+  }
+  .meter-fill {
+    height: 100%; border-radius: 4px; transition: width 0.6s ease, background 0.4s;
+  }
+  .meter-label { font-size: 12px; font-family: 'IBM Plex Mono', monospace; min-width: 50px; text-align: right; }
+
+  /* ── TABS (page) ── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── LIVE INDICATOR ── */
+  .live-dot {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--green); margin-right: 6px;
+    animation: blink 1.4s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 4px; }
+
+  /* ── EMPTY STATE ── */
+  .empty { text-align: center; padding: 40px; color: var(--muted); font-size: 14px; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 700px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .grid-3 { grid-template-columns: 1fr 1fr; }
+    .main { padding: 16px; }
+    .header { padding: 12px 16px; flex-wrap: wrap; gap: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">🎓</div>
+    <div>
+      <div class="logo-text">FeedbackIQ</div>
+      <div class="logo-sub">NLP · Hostel & Canteen System</div>
+    </div>
+  </div>
+  <div class="header-tabs">
+    <button class="htab active" onclick="switchTab('student')">Student Portal</button>
+    <button class="htab" onclick="switchTab('admin')">Admin Dashboard</button>
+  </div>
+</div>
+
+<!-- ══════════ STUDENT PAGE ══════════ -->
+<div id="page-student" class="page active">
+<div class="main">
+  <div class="grid-2">
+
+    <!-- LEFT: FEEDBACK FORM -->
+    <div>
+      <div class="card">
+        <div class="card-title">Submit Feedback</div>
+
+        <div class="form-group">
+          <label>Category</label>
+          <select id="f-type">
+            <option value="canteen">🍽 Canteen / Mess</option>
+            <option value="hostel">🏠 Hostel / Rooms</option>
+            <option value="hygiene">🧹 Hygiene & Cleanliness</option>
+            <option value="maintenance">🔧 Maintenance</option>
+            <option value="security">🔒 Security</option>
+            <option value="other">📋 Other</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Location</label>
+          <select id="f-location">
+            <option value="Main Canteen">Main Canteen</option>
+            <option value="North Canteen">North Canteen</option>
+            <option value="South Canteen">South Canteen</option>
+            <option value="Block A Hostel">Block A Hostel</option>
+            <option value="Block B Hostel">Block B Hostel</option>
+            <option value="Block C Hostel">Block C Hostel</option>
+            <option value="Common Area">Common Area</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Your Feedback</label>
+          <textarea id="f-text" placeholder="Describe your experience in detail… The more specific, the better the NLP analysis." oninput="liveAnalyze(this.value)"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Rating (1 = very bad, 5 = excellent)</label>
+          <select id="f-rating">
+            <option value="1">⭐ 1 — Very Bad</option>
+            <option value="2">⭐⭐ 2 — Poor</option>
+            <option value="3" selected>⭐⭐⭐ 3 — Average</option>
+            <option value="4">⭐⭐⭐⭐ 4 — Good</option>
+            <option value="5">⭐⭐⭐⭐⭐ 5 — Excellent</option>
+          </select>
+        </div>
+
+        <!-- LIVE NLP PREVIEW -->
+        <div id="nlp-preview" style="display:none">
+          <div class="meter-wrap">
+            <span style="font-size:11px;color:var(--muted);min-width:70px">Sentiment</span>
+            <div class="meter-track">
+              <div class="meter-fill" id="meter-bar" style="width:50%;background:var(--amber)"></div>
+            </div>
+            <span class="meter-label" id="meter-label">—</span>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="submit-btn" onclick="submitFeedback()">
+          Analyse & Submit
+        </button>
+      </div>
+
+      <!-- NLP RESULT -->
+      <div id="nlp-result"></div>
+    </div>
+
+    <!-- RIGHT: MY COMPLAINTS -->
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">My Submissions</div>
+        <div id="student-list">
+          <div class="empty">No submissions yet. Submit your first feedback!</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- ══════════ ADMIN PAGE ══════════ -->
+<div id="page-admin" class="page">
+<div class="main">
+
+  <!-- METRICS -->
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title"><span class="live-dot"></span>Live feed</div>
+      <div class="metric-val" id="m-total">0</div>
+      <div class="metric-label">Total complaints</div>
+    </div>
+    <div class="card" style="border-color:rgba(255,59,59,0.3)">
+      <div class="card-title" style="color:#ff8080">🚨 Escalated</div>
+      <div class="metric-val" id="m-critical" style="color:var(--critical)">0</div>
+      <div class="metric-label">Critical — awaiting action</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Sentiment split</div>
+      <div style="display:flex;gap:14px;align-items:center;margin-top:4px">
+        <span><span class="metric-val" id="m-neg" style="font-size:20px;color:var(--red)">0</span><div class="metric-label">Negative</div></span>
+        <span><span class="metric-val" id="m-pos" style="font-size:20px;color:var(--green)">0</span><div class="metric-label">Positive</div></span>
+        <span><span class="metric-val" id="m-neu" style="font-size:20px;color:var(--amber)">0</span><div class="metric-label">Neutral</div></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- FILTER BAR -->
+  <div style="display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap">
+    <select id="filter-status" onchange="renderAdmin()" style="width:auto;min-width:140px;padding:8px 12px">
+      <option value="">All statuses</option>
+      <option value="escalated">Escalated only</option>
+      <option value="pending">Pending</option>
+      <option value="ongoing">Ongoing</option>
+      <option value="completed">Completed</option>
+    </select>
+    <select id="filter-type" onchange="renderAdmin()" style="width:auto;min-width:140px;padding:8px 12px">
+      <option value="">All categories</option>
+      <option value="canteen">Canteen</option>
+      <option value="hostel">Hostel</option>
+      <option value="hygiene">Hygiene</option>
+      <option value="maintenance">Maintenance</option>
+    </select>
+    <select id="filter-sentiment" onchange="renderAdmin()" style="width:auto;min-width:150px;padding:8px 12px">
+      <option value="">All sentiments</option>
+      <option value="negative">Negative</option>
+      <option value="positive">Positive</option>
+      <option value="neutral">Neutral</option>
+    </select>
+  </div>
+
+  <!-- ADMIN COMPLAINT LIST -->
+  <div id="admin-list"></div>
+
+</div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// NLP ENGINE — Rule-based + lexicon scoring
+// ══════════════════════════════════════════════
+
+const NEGATIVE_WORDS = {
+  // Critical / extreme
+  cockroach:6, insect:6, maggot:6, rat:6, rodent:6, worm:6, poisoned:6,
+  vomit:5, disgusting:5, sick:5, illness:5, poisoning:5, foul:5, rotten:5, stench:5,
+  // High severity
+  dirty:4, filthy:4, unhygienic:4, unacceptable:4, horrible:4, terrible:4,
+  awful:4, pathetic:4, disgusted:4, disgusting:4, sewage:4, mold:4, mould:4,
+  stale:3, cold:2, broken:3, leaking:3, leak:3, flooded:3, flooding:3,
+  overflowing:3, rubbish:3, garbage:3, waste:3,
+  // Medium
+  bad:2, poor:2, worst:3, rude:3, ignored:2, neglected:2, complaint:1,
+  smell:2, odor:2, odour:2, bug:3, pest:4, infestation:5,
+  tasteless:2, bland:2, undercooked:3, overcooked:2, expired:4, expiry:4,
+  hair:3, foreign:2, contaminated:5, contamination:5,
+  noisy:2, noise:2, mosquito:3, flies:3, fly:3, ant:2, ants:2,
+  broken:3, damaged:2, repair:1, fix:1, maintenance:1,
+  unsafe:4, danger:4, dangerous:4, hazard:4,
+  slow:1, delay:1, delayed:1, waiting:1, overpriced:2, expensive:2,
+  harassment:5, threat:5, theft:5, stolen:4,
+  never:2, nothing:1, nobody:1, useless:3, hopeless:3,
+  depressing:3, disgusting:5
+};
+
+const POSITIVE_WORDS = {
+  excellent:5, amazing:5, fantastic:5, outstanding:5, superb:5, brilliant:5,
+  great:4, wonderful:4, love:4, loved:4, perfect:4, best:4, awesome:4,
+  good:3, nice:3, clean:3, fresh:3, healthy:3, satisfied:3, happy:3,
+  improved:3, improvement:3, better:3, helpful:3, friendly:3, polite:3,
+  tasty:3, delicious:3, hygienic:3, comfortable:3, safe:3,
+  appreciate:2, appreciated:2, thank:2, thanks:2, grateful:2,
+  fine:1, okay:1, ok:1
+};
+
+const INTENSIFIERS = ['very','really','extremely','absolutely','totally','completely','so','too','highly','deeply'];
+const NEGATORS = ['not','never','no','nothing','neither','nor','cannot',"can't","don't","doesn't","isn't","aren't","wasn't","weren't","won't","shouldn't","wouldn't"];
+
+function analyzeNLP(text) {
+  if (!text || text.trim().length < 3) return null;
+
+  const lower = text.toLowerCase();
+  const words = lower.replace(/[^a-z0-9\s']/g,' ').split(/\s+/).filter(Boolean);
+
+  let negScore = 0, posScore = 0;
+  const foundNeg = [], foundPos = [];
+  let i = 0;
+
+  while (i < words.length) {
+    const w = words[i];
+    const prev1 = i > 0 ? words[i-1] : '';
+    const prev2 = i > 1 ? words[i-2] : '';
+    const isNegated = NEGATORS.includes(prev1) || NEGATORS.includes(prev2);
+    const isIntensified = INTENSIFIERS.includes(prev1) || INTENSIFIERS.includes(prev2);
+    const multiplier = isIntensified ? 1.6 : 1;
+
+    if (NEGATIVE_WORDS[w]) {
+      const score = NEGATIVE_WORDS[w] * multiplier;
+      if (isNegated) { posScore += score * 0.5; }
+      else { negScore += score; foundNeg.push(w); }
+    }
+    if (POSITIVE_WORDS[w]) {
+      const score = POSITIVE_WORDS[w] * multiplier;
+      if (isNegated) { negScore += score * 0.5; }
+      else { posScore += score; foundPos.push(w); }
+    }
+    i++;
+  }
+
+  // Exclamation emphasis
+  const exclCount = (text.match(/!/g) || []).length;
+  if (negScore > 0) negScore += exclCount * 0.5;
+  if (posScore > 0) posScore += exclCount * 0.3;
+
+  // Rating boost (if available)
+  const ratingEl = document.getElementById('f-rating');
+  const rating = ratingEl ? parseInt(ratingEl.value) : 3;
+  if (rating <= 2) negScore += (3 - rating) * 2;
+  if (rating >= 4) posScore += (rating - 3) * 2;
+
+  const net = posScore - negScore;
+  const total = posScore + negScore;
+  const confidence = Math.min(0.99, 0.5 + (Math.abs(net) / (total + 1)) * 0.8);
+
+  let sentiment, priority, isCritical;
+  if (net > 3)       { sentiment = 'positive'; priority = 'low'; isCritical = false; }
+  else if (net > 0)  { sentiment = 'positive'; priority = 'low'; isCritical = false; }
+  else if (net >= -2){ sentiment = 'neutral';  priority = 'medium'; isCritical = false; }
+  else if (net >= -5){ sentiment = 'negative'; priority = 'high'; isCritical = false; }
+  else               { sentiment = 'negative'; priority = 'critical'; isCritical = true; }
+
+  // Override: specific critical triggers
+  const criticalTriggers = ['cockroach','maggot','rat','rodent','worm','poisoned','vomit','contaminated','infestation','pest','stench','sewage'];
+  if (criticalTriggers.some(t => lower.includes(t))) {
+    sentiment = 'negative'; priority = 'critical'; isCritical = true;
+  }
+
+  // Score as -10 to +10
+  const normalizedScore = Math.max(-10, Math.min(10, Math.round(net)));
+
+  // Unique keywords (top 5)
+  const allKeywords = [...new Set([...foundNeg, ...foundPos])].slice(0,5);
+
+  return {
+    sentiment,
+    score: normalizedScore,
+    confidence: parseFloat(confidence.toFixed(2)),
+    priority,
+    isCritical,
+    keywords: allKeywords,
+    negScore: parseFloat(negScore.toFixed(1)),
+    posScore: parseFloat(posScore.toFixed(1)),
+    categories: guessCategories(lower)
+  };
+}
+
+function guessCategories(text) {
+  const cats = [];
+  if (/food|meal|cook|taste|roti|dal|rice|menu|dish|eat|canteen|mess/.test(text)) cats.push('food_quality');
+  if (/clean|dirty|hygiene|hygienic|sanit|wash|toilet|bathroom|cockroach|pest|insect/.test(text)) cats.push('hygiene');
+  if (/repair|broken|leak|maintain|fix|electric|plumb|pipe/.test(text)) cats.push('maintenance');
+  if (/safe|danger|theft|harass|security|lock|guard/.test(text)) cats.push('security');
+  if (cats.length === 0) cats.push('general');
+  return cats;
+}
+
+// ══════════════════════════════════════════════
+// DATA STORE
+// ══════════════════════════════════════════════
+let complaints = [
+  { id:1, studentName:'Ravi Kumar', rollNo:'21CS101', subject:'Cockroach found in food', type:'canteen', location:'Main Canteen', rating:1, comment:'Found a cockroach in my dal today. Very unhygienic and disgusting. This has been happening for weeks.', date:'2026-03-04', time:'12:30 PM', status:'escalated', nlp:{sentiment:'negative',score:-7,confidence:0.95,priority:'critical',isCritical:true,keywords:['cockroach','unhygienic','disgusting'],negScore:12,posScore:0} },
+  { id:2, studentName:'Priya Sharma', rollNo:'21EC205', subject:'Cleanliness improved in Block A', type:'hostel', location:'Block A', rating:4, comment:'The new cleaning staff is doing a great job. Rooms are clean and fresh. Really satisfied with the improvements.', date:'2026-03-04', time:'09:15 AM', status:'completed', nlp:{sentiment:'positive',score:5,confidence:0.9,priority:'low',isCritical:false,keywords:['great','clean','fresh'],negScore:0,posScore:9} },
+  { id:3, studentName:'Arjun Singh', rollNo:'21ME308', subject:'Stale food served at North Canteen', type:'canteen', location:'North Canteen', rating:1, comment:'Stale roti served again. The food is cold and tasteless. Management should check expiry dates. Students are getting sick.', date:'2026-03-03', time:'01:00 PM', status:'ongoing', nlp:{sentiment:'negative',score:-5,confidence:0.88,priority:'high',isCritical:false,keywords:['stale','cold','sick'],negScore:9,posScore:0} },
+  { id:4, studentName:'Ravi Kumar', rollNo:'21CS101', subject:'Bathroom leaking — Block A', type:'hostel', location:'Block A', rating:2, comment:'Bathroom leaking for 3 days now. No maintenance response. Mold is growing on walls. Very unhygienic conditions.', date:'2026-03-02', time:'08:00 AM', status:'ongoing', nlp:{sentiment:'negative',score:-4,confidence:0.85,priority:'high',isCritical:false,keywords:['leaking','mold','unhygienic'],negScore:8,posScore:0} },
+  { id:5, studentName:'Meena Patel', rollNo:'21CE410', subject:'New healthy menu options — great!', type:'canteen', location:'South Canteen', rating:5, comment:'Really loved the new healthy menu options! Fresh salads and fruit available now. Great variety and affordable pricing.', date:'2026-03-01', time:'02:00 PM', status:'completed', nlp:{sentiment:'positive',score:6,confidence:0.92,priority:'low',isCritical:false,keywords:['loved','healthy','fresh'],negScore:0,posScore:11} },
+  { id:6, studentName:'Arjun Singh', rollNo:'21ME308', subject:'Hair found in food — staff not wearing gloves', type:'canteen', location:'Main Canteen', rating:1, comment:'Found hair in my food twice this week. Staff not wearing gloves or hairnets. This is absolutely unacceptable hygiene standard.', date:'2026-03-01', time:'12:00 PM', status:'escalated', nlp:{sentiment:'negative',score:-6,confidence:0.93,priority:'critical',isCritical:true,keywords:['hair','unacceptable','unhygienic'],negScore:10,posScore:0} },
+];
+let nextId = 7;
+
+// ══════════════════════════════════════════════
+// LIVE PREVIEW
+// ══════════════════════════════════════════════
+let liveTimer = null;
+function liveAnalyze(val) {
+  clearTimeout(liveTimer);
+  if (!val || val.length < 10) {
+    document.getElementById('nlp-preview').style.display = 'none';
+    return;
+  }
+  liveTimer = setTimeout(() => {
+    const r = analyzeNLP(val);
+    if (!r) return;
+    document.getElementById('nlp-preview').style.display = 'block';
+    const pct = ((r.score + 10) / 20 * 100).toFixed(0);
+    const bar = document.getElementById('meter-bar');
+    const lbl = document.getElementById('meter-label');
+    bar.style.width = pct + '%';
+    bar.style.background = r.sentiment === 'positive' ? 'var(--green)' : r.sentiment === 'negative' ? 'var(--red)' : 'var(--amber)';
+    lbl.textContent = r.score > 0 ? '+' + r.score : r.score;
+    lbl.style.color = r.sentiment === 'positive' ? 'var(--green)' : r.sentiment === 'negative' ? 'var(--red)' : 'var(--amber)';
+  }, 300);
+}
+
+// ══════════════════════════════════════════════
+// SUBMIT FEEDBACK
+// ══════════════════════════════════════════════
+function submitFeedback() {
+  const text = document.getElementById('f-text').value.trim();
+  if (!text || text.length < 10) {
+    alert('Please enter at least 10 characters of feedback.');
+    return;
+  }
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.textContent = 'Analysing…';
+
+  setTimeout(() => {
+    const nlp = analyzeNLP(text);
+    const rating = parseInt(document.getElementById('f-rating').value);
+    const type = document.getElementById('f-type').value;
+    const location = document.getElementById('f-location').value;
+
+    // Auto-generate subject from first sentence / truncate
+    const subject = text.length > 60 ? text.substring(0,57) + '…' : text;
+
+    // Determine final status
+    let status = 'pending';
+    if (nlp.isCritical || nlp.priority === 'critical') status = 'escalated';
+
+    const complaint = {
+      id: nextId++,
+      studentName: 'You (Student)',
+      rollNo: 'DEMO-001',
+      subject, type, location, rating,
+      comment: text,
+      date: new Date().toISOString().split('T')[0],
+      time: new Date().toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'}),
+      status,
+      nlp
+    };
+
+    complaints.unshift(complaint);
+
+    // Render NLP result
+    renderNLPResult(nlp, complaint);
+    renderStudentList();
+    renderAdmin();
+
+    // Reset form
+    document.getElementById('f-text').value = '';
+    document.getElementById('nlp-preview').style.display = 'none';
+    btn.disabled = false;
+    btn.textContent = 'Analyse & Submit';
+  }, 800);
+}
+
+// ══════════════════════════════════════════════
+// RENDER NLP RESULT
+// ══════════════════════════════════════════════
+function renderNLPResult(nlp, complaint) {
+  const container = document.getElementById('nlp-result');
+  const boxClass = nlp.isCritical ? 'critical' : nlp.sentiment;
+
+  const sentimentEmoji = nlp.sentiment === 'positive' ? '✅' : nlp.sentiment === 'negative' ? '❌' : '⚠️';
+  const badgeClass = 'badge-' + (nlp.isCritical ? 'critical' : nlp.sentiment);
+  const badgeText = nlp.isCritical ? '🚨 CRITICAL' : nlp.sentiment.toUpperCase();
+
+  const barPct = ((nlp.score + 10) / 20 * 100).toFixed(0);
+  const barColor = nlp.sentiment === 'positive' ? 'var(--green)' : nlp.sentiment === 'negative' ? 'var(--red)' : 'var(--amber)';
+
+  const kwHtml = nlp.keywords.length
+    ? nlp.keywords.map(k => `<span class="kw-chip ${NEGATIVE_WORDS[k] ? 'negative' : 'positive'}">${k}</span>`).join('')
+    : '<span class="kw-chip">no keywords found</span>';
+
+  const priorityColors = { critical:'#ff3b3b', high:'#f59e0b', medium:'#3b82f6', low:'#22c55e' };
+
+  let alertHtml = '';
+  if (nlp.sentiment === 'negative' || nlp.isCritical) {
+    const severity = nlp.isCritical ? 'CRITICAL — Immediate action required.' : 'HIGH priority complaint registered.';
+    alertHtml = `
+      <div class="alert-raised">
+        <div class="alert-icon">🚨</div>
+        <div class="alert-text">
+          <b>Complaint escalated to higher authority.</b><br>
+          Severity: <b style="color:${priorityColors[nlp.priority]}">${nlp.priority.toUpperCase()}</b> — ${severity}<br>
+          The Warden / Canteen Manager has been notified automatically.
+        </div>
+      </div>`;
+  }
+
+  container.innerHTML = `
+    <div class="nlp-box ${boxClass}">
+      <div class="nlp-header">
+        <span style="font-size:18px">${sentimentEmoji}</span>
+        <span style="font-size:14px;font-weight:600;color:var(--text)">NLP Analysis Result</span>
+        <span class="sentiment-badge ${badgeClass}">${badgeText}</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0">
+        <div style="font-size:11px;color:var(--muted)">Sentiment score</div>
+        <div style="font-size:12px;font-family:'IBM Plex Mono',monospace;color:${barColor};font-weight:600">${nlp.score > 0 ? '+' : ''}${nlp.score} / 10</div>
+        <div style="font-size:11px;color:var(--muted)">Confidence</div>
+        <div style="font-size:12px;font-family:'IBM Plex Mono',monospace">${(nlp.confidence * 100).toFixed(0)}%</div>
+        <div style="font-size:11px;color:var(--muted)">Priority level</div>
+        <div style="font-size:12px;font-weight:600;color:${priorityColors[nlp.priority]}">${nlp.priority.toUpperCase()}</div>
+        <div style="font-size:11px;color:var(--muted)">Category</div>
+        <div style="font-size:12px">${nlp.categories.join(', ')}</div>
+      </div>
+
+      <div class="nlp-score-bar">
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${barPct}%;background:${barColor}"></div>
+        </div>
+      </div>
+
+      <div style="font-size:11px;color:var(--muted);margin:8px 0 4px">Detected keywords</div>
+      <div class="keywords">${kwHtml}</div>
+
+      ${alertHtml}
+
+      <div style="margin-top:12px;font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace">
+        Neg score: ${nlp.negScore} · Pos score: ${nlp.posScore} · Status: ${complaint.status}
+      </div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════
+// RENDER STUDENT LIST
+// ══════════════════════════════════════════════
+function renderStudentList() {
+  const container = document.getElementById('student-list');
+  const mine = complaints.filter(c => c.studentName === 'You (Student)' || c.id <= 6);
+  if (mine.length === 0) {
+    container.innerHTML = '<div class="empty">No submissions yet.</div>';
+    return;
+  }
+  container.innerHTML = mine.slice(0,8).map(c => {
+    const s = c.nlp?.sentiment || 'neutral';
+    const p = c.nlp?.priority || 'medium';
+    const pColors = { critical:'#ff3b3b', high:'#f59e0b', medium:'#3b82f6', low:'#22c55e' };
+    return `
+      <div class="complaint-item ${c.nlp?.isCritical ? 'critical-item' : ''}">
+        <div class="complaint-top">
+          <div>
+            <div class="complaint-subject">${c.subject}</div>
+            <div class="complaint-meta">${c.type} · ${c.location} · ${c.date}</div>
+          </div>
+          <span class="status-badge status-${c.status}">${c.status}</span>
+        </div>
+        <div class="complaint-comment">${c.comment.substring(0,100)}${c.comment.length > 100 ? '…' : ''}</div>
+        <div style="margin-top:8px;font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace">
+          <span class="priority-dot p-${p}"></span>${p} priority · ${s} sentiment
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════
+// RENDER ADMIN DASHBOARD
+// ══════════════════════════════════════════════
+function renderAdmin() {
+  const filterStatus = document.getElementById('filter-status')?.value || '';
+  const filterType = document.getElementById('filter-type')?.value || '';
+  const filterSent = document.getElementById('filter-sentiment')?.value || '';
+
+  let filtered = complaints.filter(c => {
+    if (filterStatus && c.status !== filterStatus) return false;
+    if (filterType && c.type !== filterType) return false;
+    if (filterSent && c.nlp?.sentiment !== filterSent) return false;
+    return true;
+  });
+
+  // Update metrics
+  document.getElementById('m-total').textContent = complaints.length;
+  document.getElementById('m-critical').textContent = complaints.filter(c => c.status === 'escalated').length;
+  document.getElementById('m-neg').textContent = complaints.filter(c => c.nlp?.sentiment === 'negative').length;
+  document.getElementById('m-pos').textContent = complaints.filter(c => c.nlp?.sentiment === 'positive').length;
+  document.getElementById('m-neu').textContent = complaints.filter(c => c.nlp?.sentiment === 'neutral').length;
+
+  const pColors = { critical:'#ff3b3b', high:'#f59e0b', medium:'#3b82f6', low:'#22c55e' };
+  const container = document.getElementById('admin-list');
+
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="empty">No complaints matching this filter.</div>';
+    return;
+  }
+
+  container.innerHTML = filtered.map(c => {
+    const nlp = c.nlp || {};
+    const p = nlp.priority || 'medium';
+    const kwHtml = (nlp.keywords || []).map(k => `<span class="kw-chip ${NEGATIVE_WORDS[k] ? 'negative' : 'positive'}">${k}</span>`).join('');
+    const critBanner = (c.status === 'escalated' || nlp.isCritical)
+      ? `<div style="font-size:11px;background:rgba(255,59,59,0.1);border:1px solid rgba(255,59,59,0.25);border-radius:6px;padding:6px 10px;margin-top:8px;color:#ff8080">
+           🚨 <b>Auto-escalated</b> — Critical sentiment detected. Requires immediate warden/manager action.
+         </div>` : '';
+
+    return `
+      <div class="admin-complaint ${(nlp.isCritical || c.status==='escalated') ? 'critical-item' : ''}">
+        <div class="admin-top">
+          <div style="flex:1">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="complaint-subject">${c.subject}</span>
+              <span class="status-badge status-${c.status}">${c.status}</span>
+            </div>
+            <div class="complaint-meta">${c.studentName} · ${c.rollNo} · ${c.type} · ${c.location} · ${c.date}</div>
+          </div>
+          <div style="text-align:right;flex-shrink:0">
+            <div style="font-size:18px;font-weight:700;color:${pColors[p]}">${nlp.score > 0 ? '+' : ''}${nlp.score ?? '?'}</div>
+            <div style="font-size:10px;color:var(--muted)">NLP score</div>
+          </div>
+        </div>
+        <div class="complaint-comment">${c.comment}</div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap">
+          <span style="font-size:11px;color:var(--muted)">
+            <span class="priority-dot p-${p}"></span>
+            ${p} · ${(nlp.confidence*100||0).toFixed(0)}% confidence · sentiment: ${nlp.sentiment || '—'}
+          </span>
+          <div class="keywords">${kwHtml}</div>
+        </div>
+        ${critBanner}
+        <div class="admin-actions">
+          ${c.status !== 'completed' ? `<button class="action-btn resolve" onclick="updateStatus(${c.id},'completed')">✔ Mark Resolved</button>` : ''}
+          ${c.status === 'pending' || c.status === 'escalated' ? `<button class="action-btn" onclick="updateStatus(${c.id},'ongoing')">▶ Mark Ongoing</button>` : ''}
+          <button class="action-btn" style="color:var(--red);border-color:rgba(239,68,68,0.3)" onclick="deleteComplaint(${c.id})">✕ Remove</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function updateStatus(id, status) {
+  const c = complaints.find(x => x.id === id);
+  if (c) { c.status = status; renderAdmin(); renderStudentList(); }
+}
+
+function deleteComplaint(id) {
+  complaints = complaints.filter(x => x.id !== id);
+  renderAdmin();
+  renderStudentList();
+}
+
+// ══════════════════════════════════════════════
+// TAB SWITCH
+// ══════════════════════════════════════════════
+function switchTab(tab) {
+  document.getElementById('page-student').classList.toggle('active', tab === 'student');
+  document.getElementById('page-admin').classList.toggle('active', tab === 'admin');
+  document.querySelectorAll('.htab').forEach((btn, i) => {
+    btn.classList.toggle('active', (i === 0 && tab === 'student') || (i === 1 && tab === 'admin'));
+  });
+  if (tab === 'admin') renderAdmin();
+}
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+renderStudentList();
+renderAdmin();
+</script>
+</body>
+</html>
